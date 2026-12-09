@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Asesmen & Skrining Kesehatan Mental Remaja — SMPN 3 Kedungbanteng</title>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2pdf.js CDN untuk ekspor PDF langsung -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            tealmed: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+
+    /* Transisi halus antar tahap */
+    .step-panel {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Radio button kustom yang ramah sentuhan */
+    .scale-radio:checked + label {
+      background-color: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+
+    /* Aturan cetak A4 yang bersih */
+    @media print {
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #report-printable {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="no-print fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Modal Konfirmasi Reset (Menggantikan confirm()) -->
+  <div id="reset-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-center gap-3 text-amber-600 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">Reset Seluruh Formulir?</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-6">Seluruh data identitas, jawaban kuesioner, dan catatan refleksi yang telah diisi akan dihapus dan dikembalikan ke awal.</p>
+      <div class="flex justify-end gap-3">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+        <button type="button" onclick="confirmResetForm()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Ya, Reset Semua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header Utama -->
+  <header class="no-print bg-gradient-to-r from-teal-900 via-teal-800 to-slate-800 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <!-- Kotak Logo Sekolah di Pojok Kiri Atas (Klik untuk Ganti/Unggah Logo) -->
+          <div class="flex flex-col items-center shrink-0">
+            <button type="button" onclick="triggerLogoUpload()" title="Klik untuk mengganti/mengunggah logo sekolah" class="group relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1 border-2 border-teal-200/70 shadow-md overflow-hidden flex items-center justify-center transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-teal-300">
+              <img id="header-logo-img" src="logo SMPN3KDBT.jpg" alt="Logo SMPN 3 Kedungbanteng" onerror="applyFallbackLogo(this)" class="w-full h-full object-contain" />
+              <span class="absolute inset-0 bg-slate-900/60 text-white text-[10px] font-semibold flex items-center justify-center opacity-0 group-hover:opacity-100 transition">Ganti</span>
+            </button>
+            <button type="button" onclick="triggerLogoUpload()" class="mt-1 text-[10px] font-medium text-teal-200 hover:text-white underline underline-offset-2 transition">Ganti Logo</button>
+            <input id="logo-upload-input" type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-teal-200">Layanan Psikiatri & Bimbingan Konseling</p>
+            <h1 class="text-lg sm:text-xl font-bold leading-snug">Sistem Asesmen & Skrining Kesehatan Mental Remaja</h1>
+            <p class="text-xs sm:text-sm text-teal-100/90 mt-0.5">SMPN 3 Kedungbanteng • Protokol Skrining Klinis Terstandar (Usia 12–15 Tahun)</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onclick="fillDemoData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-500/20 hover:bg-teal-500/30 border border-teal-300/40 text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+            Isi Contoh Data (Demo)
+          </button>
+          <button type="button" onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 hover:bg-rose-600/80 border border-white/20 text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            Reset Form
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner Disclaimer Klinis -->
+  <div class="no-print bg-amber-50 border-b border-amber-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-start gap-3">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
+      <p class="text-xs sm:text-sm text-amber-900 leading-relaxed">
+        <strong>Disclaimer Klinis Penting:</strong> Aplikasi ini menggunakan instrumen skrining klinis terstandar internasional (CPSS-5-SR, CRAFFT 2.1+N, PHQ-9A, GAD-7) untuk membantu deteksi dini dan pemetaan risiko. <strong>Alat ini bukan pengganti wawancara diagnostik psikiatri langsung</strong> untuk menegakkan diagnosis definitif. Kerahasiaan data murid wajib dijaga sesuai kode etik medis dan Bimbingan Konseling.
+      </p>
+    </div>
+  </div>
+
+  <!-- Banner Darurat Keselamatan (Muncul otomatis jika PHQ-9A Item 9 >= 1) -->
+  <div id="global-safety-banner" class="no-print hidden bg-rose-700 text-white border-b-4 border-rose-900 shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 animate-pulse">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+      </div>
+      <div class="text-xs sm:text-sm leading-relaxed">
+        <p class="font-extrabold uppercase tracking-wide text-rose-100">PERINGATAN RISIKO KESELAMATAN / BUNUH DIRI (PHQ-9A ITEM 9 POSITIF)</p>
+        <p class="mt-0.5">Murid melaporkan adanya pikiran lebih baik mati atau menyakiti diri sendiri. <strong>Protokol Darurat:</strong> (1) Jangan tinggalkan siswa sendirian; (2) Lakukan asesmen risiko bunuh diri segera oleh Psikiater/Dokter; (3) Hubungi orang tua/wali segera dengan pendekatan suportif; (4) Rujuk ke <strong>IGD RS terdekat</strong> atau hubungi <strong>Layanan Krisis Kemenkes 119 ext 8 / Healing119.id</strong>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigasi Stepper & Progres -->
+  <nav class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+        <span id="progress-label" class="font-semibold text-teal-800">Tahap 1 dari 6: Identitas Pemeriksaan</span>
+        <span id="progress-percent" class="font-semibold text-slate-700">17%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+        <div id="progress-bar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 17%"></div>
+      </div>
+      <div class="flex gap-1.5 overflow-x-auto pb-1" id="step-tabs">
+        <!-- Diisi oleh JS -->
+      </div>
+    </div>
+  </nav>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== TAHAP 0: IDENTITAS ==================== -->
+    <section id="step-0" class="step-panel">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+        <div class="border-b border-slate-100 pb-4 mb-6">
+          <span class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-semibold mb-2">Tahap 1 • Administrasi Klinis</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Identitas Murid & Pemeriksa</h2>
+          <p class="text-sm text-slate-600 mt-1">Lengkapi data dasar pemeriksaan. Anda dapat menggunakan inisial atau kode anonim untuk menjaga kerahasiaan murid.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label for="id-nama" class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Lengkap / Inisial Murid <span class="text-rose-500">*</span></label>
+            <input id="id-nama" type="text" placeholder="Contoh: A.R. / Ahmad Ramadhan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+          </div>
+          <div>
+            <label for="id-nisn" class="block text-sm font-semibold text-slate-700 mb-1.5">NISN / Kode Anonim</label>
+            <input id="id-nisn" type="text" placeholder="Contoh: 0098765432 atau KODE-01" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+          </div>
+          <div>
+            <label for="id-kelas" class="block text-sm font-semibold text-slate-700 mb-1.5">Kelas</label>
+            <select id="id-kelas" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition">
+              <option value="VII">Kelas VII</option>
+              <option value="VIII" selected>Kelas VIII</option>
+              <option value="IX">Kelas IX</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="id-usia" class="block text-sm font-semibold text-slate-700 mb-1.5">Usia (Tahun)</label>
+              <input id="id-usia" type="number" min="10" max="18" value="14" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="id-jk" class="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Kelamin</label>
+              <select id="id-jk" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition">
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="id-tanggal" class="block text-sm font-semibold text-slate-700 mb-1.5">Tanggal Asesmen</label>
+            <input id="id-tanggal" type="date" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Logo Sekolah (Kop Laporan &amp; PDF)</label>
+            <div class="flex items-center gap-3 p-2 rounded-xl border border-slate-300 bg-slate-50">
+              <img id="form-logo-preview" src="logo SMPN3KDBT.jpg" alt="Preview Logo" onerror="applyFallbackLogo(this)" class="w-10 h-10 object-contain rounded-lg bg-white border border-slate-200 p-0.5 shrink-0" />
+              <div class="flex-1 min-w-0">
+                <p id="logo-file-status" class="text-xs text-slate-600 truncate">Default: logo SMPN3KDBT.jpg</p>
+                <button type="button" onclick="triggerLogoUpload()" class="mt-0.5 text-xs font-semibold text-teal-700 hover:text-teal-900 underline">Unggah / Ganti File Logo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Pejabat Penanda Tangan (Terisi Otomatis & Dapat Diedit) -->
+        <div class="mt-7 pt-6 border-t border-slate-200">
+          <h3 class="text-base font-bold text-slate-900 mb-1">Data Pejabat Penanda Tangan Laporan Resmi</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mb-4">Nama dan NIP Kepala Sekolah serta Guru BK telah terisi otomatis sesuai data SMPN 3 Kedungbanteng dan tetap dapat diubah bila diperlukan.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wider text-teal-800">Kepala Sekolah</p>
+              <div>
+                <label for="id-kepsek-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Kepala Sekolah</label>
+                <input id="id-kepsek-nama" type="text" value="Purwoko Jugo Prijono, S. Pd" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+              </div>
+              <div>
+                <label for="id-kepsek-nip" class="block text-xs font-semibold text-slate-700 mb-1">NIP Kepala Sekolah</label>
+                <input id="id-kepsek-nip" type="text" value="NIP.196801261998021002" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wider text-teal-800">Guru Bimbingan &amp; Konseling (BK)</p>
+              <div>
+                <label for="id-bk-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Guru BK</label>
+                <input id="id-bk-nama" type="text" value="Farid Ahmat Toga, S. Pd" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+              </div>
+              <div>
+                <label for="id-bk-nip" class="block text-xs font-semibold text-slate-700 mb-1">NIP Guru BK</label>
+                <input id="id-bk-nip" type="text" value="NIP.19860624201001008" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+              </div>
+            </div>
+
+            <div class="md:col-span-2 p-4 rounded-xl bg-teal-50/50 border border-teal-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-teal-900">Psikiater / Pemeriksa Klinis</p>
+              </div>
+              <div>
+                <label for="id-pemeriksa" class="block text-xs font-semibold text-slate-700 mb-1">Nama Psikiater / Pemeriksa</label>
+                <input id="id-pemeriksa" type="text" placeholder="dr. ..., Sp.KJ" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+              </div>
+              <div>
+                <label for="id-pemeriksa-sip" class="block text-xs font-semibold text-slate-700 mb-1">SIP / NIP Pemeriksa (Opsional)</label>
+                <input id="id-pemeriksa-sip" type="text" placeholder="Contoh: SIP. 446/012/SIP-SP/DINKES" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-600">
+          <p class="font-semibold text-slate-800 mb-1">Panduan Singkat Pengisian:</p>
+          <p>Dampingi murid di ruang yang tenang dan privat. Sampaikan dengan empatik bahwa tidak ada jawaban "benar" atau "salah", dan tujuan pemeriksaan ini adalah membantu murid merasa lebih aman, dipahami, dan mendapatkan dukungan terbaik.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAHAP 1: MODUL 1 PTSD (CPSS-5-SR) ==================== -->
+    <section id="step-1" class="step-panel hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 space-y-8">
+        <div class="border-b border-slate-100 pb-4">
+          <span class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-semibold mb-2">Modul 1 • Skrining PTSD Remaja</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">CPSS-5-SR (Child PTSD Symptom Scale for DSM-5)</h2>
+          <p class="text-sm text-slate-600 mt-1">Adaptasi klinis instrumen Foa et al. (2017) / ISTSS untuk memetakan paparan trauma, 20 gejala DSM-5 dalam 1 bulan terakhir, serta dampak terhadap fungsi harian.</p>
+        </div>
+
+        <!-- Bagian A: Paparan Trauma -->
+        <div>
+          <h3 class="text-base font-bold text-slate-900 mb-1">Bagian A: Daftar Cek Paparan Peristiwa Traumatis</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mb-4">Apakah murid pernah mengalami atau menyaksikan langsung salah satu peristiwa menakutkan/menyakitkan berikut? (Pilih Ya atau Tidak)</p>
+          <div id="cpss-trauma-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Diisi oleh JS -->
+          </div>
+          <div class="mt-4">
+            <label for="cpss-trauma-desc" class="block text-sm font-semibold text-slate-700 mb-1.5">Deskripsi singkat peristiwa yang paling mengganggu saat ini (Opsional)</label>
+            <textarea id="cpss-trauma-desc" rows="2" placeholder="Tuliskan secara ringkas jika murid bersedia berbagi..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition"></textarea>
+          </div>
+        </div>
+
+        <!-- Bagian B: 20 Gejala DSM-5 -->
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Bagian B: Skala Gejala PTSD (20 Butir DSM-5 — 1 Bulan Terakhir)</h3>
+              <p class="text-xs sm:text-sm text-slate-600">Seberapa sering keluhan berikut mengganggu murid dalam <strong>1 bulan terakhir</strong>?</p>
+            </div>
+            <div class="text-xs bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold self-start">
+              Skor Sementara: <span id="live-cpss-score">0</span> / 80
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+            <div><strong>0</strong> = Tidak sama sekali</div>
+            <div><strong>1</strong> = ≤1x/minggu / sedikit</div>
+            <div><strong>2</strong> = 2–3x/minggu / cukup sering</div>
+            <div><strong>3</strong> = 4–5x/minggu / sering</div>
+            <div><strong>4</strong> = ≥6x/minggu / hampir selalu</div>
+          </div>
+
+          <div id="cpss-symptoms-container" class="space-y-6">
+            <!-- Diisi oleh JS per klaster B, C, D, E -->
+          </div>
+        </div>
+
+        <!-- Bagian C: Gangguan Fungsi Sehari-hari -->
+        <div>
+          <h3 class="text-base font-bold text-slate-900 mb-1">Bagian C: Gangguan Fungsi Sehari-hari (7 Aspek)</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mb-4">Apakah keluhan-keluhan di atas mengganggu kehidupan murid dalam 1 bulan terakhir pada bidang berikut?</p>
+          <div id="cpss-impairment-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Diisi oleh JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAHAP 2: MODUL 2 NARKOBA (CRAFFT 2.1+N) ==================== -->
+    <section id="step-2" class="step-panel hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 space-y-8">
+        <div class="border-b border-slate-100 pb-4">
+          <span class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-semibold mb-2">Modul 2 • Skrining Narkoba & Zat Adiktif</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">CRAFFT 2.1+N (Boston Children's Hospital / AAP)</h2>
+          <p class="text-sm text-slate-600 mt-1">Instrumen skrining standar internasional untuk deteksi dini penyalahgunaan alkohol, narkotika, psikotropika, obat bebas/resep disalahgunakan, inhalan, serta nikotin/vape pada remaja.</p>
+        </div>
+
+        <!-- Bagian A: Frekuensi 12 Bulan Terakhir -->
+        <div>
+          <h3 class="text-base font-bold text-slate-900 mb-1">Bagian A: Frekuensi Penggunaan dalam 12 Bulan Terakhir</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mb-4">Tuliskan perkiraan <strong>jumlah hari</strong> penggunaan dalam 12 bulan terakhir. Isi <strong>0</strong> jika tidak pernah menggunakan sama sekali.</p>
+          <div class="space-y-3" id="crafft-part-a">
+            <!-- Diisi oleh JS -->
+          </div>
+        </div>
+
+        <!-- Bagian B: 6 Pertanyaan CRAFFT -->
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Bagian B: Pertanyaan Risiko CRAFFT (6 Butir)</h3>
+              <p class="text-xs sm:text-sm text-slate-600">Jawablah <strong>Ya (1)</strong> atau <strong>Tidak (0)</strong> untuk setiap pertanyaan berikut. (Pertanyaan C tetap ditanyakan meski Bagian A = 0).</p>
+            </div>
+            <div class="text-xs bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold self-start">
+              Skor CRAFFT: <span id="live-crafft-score">0</span> / 6
+            </div>
+          </div>
+          <div class="space-y-3" id="crafft-part-b">
+            <!-- Diisi oleh JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAHAP 3: MODUL 3 DEPRESI & KECEMASAN (PHQ-9A & GAD-7) ==================== -->
+    <section id="step-3" class="step-panel hidden">
+      <div class="space-y-6">
+        <!-- PHQ-9A -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-semibold mb-2">Modul 3A • Skrining Depresi Remaja</span>
+              <h2 class="text-xl font-bold text-slate-900">PHQ-9A (Patient Health Questionnaire-9 Adolescents)</h2>
+              <p class="text-sm text-slate-600 mt-1">Seberapa sering murid terganggu oleh keluhan berikut dalam <strong>2 minggu terakhir</strong>?</p>
+            </div>
+            <div class="text-xs bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold shrink-0">
+              Skor PHQ-9A: <span id="live-phq-score">0</span> / 27
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+            <div><strong>0</strong> = Tidak sama sekali</div>
+            <div><strong>1</strong> = Beberapa hari</div>
+            <div><strong>2</strong> = Lebih dari separuh waktu</div>
+            <div><strong>3</strong> = Hampir setiap hari</div>
+          </div>
+
+          <div id="phq9-container" class="space-y-3">
+            <!-- Diisi oleh JS -->
+          </div>
+        </div>
+
+        <!-- GAD-7 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-semibold mb-2">Modul 3B • Skrining Gangguan Kecemasan</span>
+              <h2 class="text-xl font-bold text-slate-900">GAD-7 (Generalized Anxiety Disorder-7)</h2>
+              <p class="text-sm text-slate-600 mt-1">Seberapa sering murid merasakan keluhan kecemasan berikut dalam <strong>2 minggu terakhir</strong>?</p>
+            </div>
+            <div class="text-xs bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold shrink-0">
+              Skor GAD-7: <span id="live-gad-score">0</span> / 21
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+            <div><strong>0</strong> = Tidak sama sekali</div>
+            <div><strong>1</strong> = Beberapa hari</div>
+            <div><strong>2</strong> = Lebih dari separuh waktu</div>
+            <div><strong>3</strong> = Hampir setiap hari</div>
+          </div>
+
+          <div id="gad7-container" class="space-y-3">
+            <!-- Diisi oleh JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAHAP 4: MODUL 4 REFLEKSI ==================== -->
+    <section id="step-4" class="step-panel hidden">
+      <div class="space-y-6">
+        <!-- Refleksi Siswa -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="border-b border-slate-100 pb-4 mb-5">
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-semibold mb-2">Modul 4A • Ruang Suara Murid</span>
+            <h2 class="text-xl font-bold text-slate-900">Lembar Refleksi Terpandu untuk Murid</h2>
+            <p class="text-sm text-slate-600 mt-1">Tuliskan dengan jujur dan bebas. Jawaban ini membantu psikiater dan Guru BK memahami kebutuhan dukunganmu.</p>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label for="ref-perasaan" class="block text-sm font-semibold text-slate-700 mb-1.5">1. Bagaimana perasaanmu setelah mengisi pertanyaan-pertanyaan asesmen tadi?</label>
+              <textarea id="ref-perasaan" rows="2" placeholder="Contoh: Merasa sedikit lega karena bisa mengungkapkan yang dipendam, namun masih agak cemas..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition"></textarea>
+            </div>
+            <div>
+              <label for="ref-beban" class="block text-sm font-semibold text-slate-700 mb-1.5">2. Hal apa yang saat ini terasa paling membebani pikiran atau hatimu?</label>
+              <textarea id="ref-beban" rows="2" placeholder="Contoh: Sulit tidur karena mimpi buruk, takut bertemu teman tertentu, atau tekanan di rumah..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition"></textarea>
+            </div>
+            <div>
+              <label for="ref-dukungan" class="block text-sm font-semibold text-slate-700 mb-1.5">3. Siapa orang yang paling kamu percaya saat sedang sedih, takut, atau kesulitan?</label>
+              <textarea id="ref-dukungan" rows="2" placeholder="Contoh: Ibu, kakak, sahabat dekat, atau Guru BK..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition"></textarea>
+            </div>
+            <div>
+              <label for="ref-harapan" class="block text-sm font-semibold text-slate-700 mb-1.5">4. Apa harapanmu atau bantuan seperti apa yang kamu inginkan dari sekolah, keluarga, atau dokter?</label>
+              <textarea id="ref-harapan" rows="2" placeholder="Contoh: Ingin bisa tidur nyenyak lagi, merasa aman di sekolah, dan dibantu bicara dengan orang tua..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Catatan Klinis Psikiater / Guru BK -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div class="border-b border-slate-100 pb-4 mb-5">
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold mb-2">Modul 4B • Observasi Profesional</span>
+            <h2 class="text-xl font-bold text-slate-900">Catatan Klinis & Refleksi Psikiater / Guru BK</h2>
+            <p class="text-sm text-slate-600 mt-1">Diisi oleh Psikiater, Dokter, atau Guru BK pendamping berdasarkan observasi langsung selama sesi pemeriksaan.</p>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label for="klinis-observasi" class="block text-sm font-semibold text-slate-700 mb-1.5">Observasi Perilaku & Status Mental Singkat (Penampilan, Afek, Kontak Mata, Sikap)</label>
+              <textarea id="klinis-observasi" rows="2" placeholder="Contoh: Penampilan rapi, kontak mata sempat menghindar saat membahas peristiwa trauma, afek cemas-terbatas, kooperatif..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition"></textarea>
+            </div>
+            <div>
+              <label for="klinis-faktor" class="block text-sm font-semibold text-slate-700 mb-1.5">Faktor Protektif & Faktor Risiko Utama</label>
+              <textarea id="klinis-faktor" rows="2" placeholder="Contoh: Protektif: hubungan baik dengan ibu & motivasi belajar masih ada. Risiko: paparan perundungan, pengaruh teman sebaya..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition"></textarea>
+            </div>
+            <div>
+              <label for="klinis-tindaklanjut" class="block text-sm font-semibold text-slate-700 mb-1.5">Rencana Tindak Lanjut Kolaboratif (Sekolah – Keluarga – Medis)</label>
+              <textarea id="klinis-tindaklanjut" rows="2" placeholder="Contoh: Pemanggilan orang tua dalam 3 hari, rujukan poli jiwa RSUD untuk evaluasi diagnostik, pendampingan rutin Guru BK..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none transition"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAHAP 5: MODUL 5 HASIL & DOWNLOAD PDF ==================== -->
+    <section id="step-5" class="step-panel hidden">
+      <!-- Bar Aksi Download PDF & Cetak -->
+      <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Lembar Hasil Asesmen & Laporan Klinis</h2>
+          <p class="text-xs sm:text-sm text-slate-600">Laporan siap diunduh sebagai file PDF atau dicetak dalam format A4 resmi SMPN 3 Kedungbanteng.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btn-download-pdf" type="button" onclick="downloadPDF()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-teal-700 hover:bg-teal-800 text-white shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            Download Laporan PDF
+          </button>
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
+            Cetak / Simpan PDF (Browser)
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Dokumen Resmi Siap Cetak / PDF -->
+      <div id="report-printable" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-10 space-y-7 text-slate-800">
+        <!-- Diisi secara dinamis oleh fungsi renderReport() -->
+      </div>
+    </section>
+
+    <!-- Tombol Navigasi Bawah -->
+    <div class="no-print mt-8 flex items-center justify-between gap-4">
+      <button id="btn-prev" type="button" onclick="prevStep()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+        Sebelumnya
+      </button>
+      <button id="btn-next" type="button" onclick="nextStep()" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-teal-700 hover:bg-teal-800 text-white shadow-sm transition">
+        <span>Lanjut</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+      </button>
+    </div>
+
+  </main>
+
+  <footer class="no-print bg-white border-t border-slate-200 mt-12 py-5 text-center text-xs text-slate-500">
+    <div class="max-w-5xl mx-auto px-4">
+      Sistem Asesmen & Skrining Kesehatan Mental Remaja — SMPN 3 Kedungbanteng • Protokol Berbasis Bukti (CPSS-5-SR, CRAFFT 2.1+N, PHQ-9A, GAD-7)
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // DATA INSTRUMEN STANDAR KLINIS (DIPARAFRASA PROFESIONAL DALAM BAHASA INDONESIA)
+    // =========================================================================
+    const STEPS = [
+      { id: 0, short: '1. Identitas', title: 'Identitas Pemeriksaan' },
+      { id: 1, short: '2. PTSD (CPSS-5)', title: 'Skrining PTSD (CPSS-5-SR)' },
+      { id: 2, short: '3. Narkoba (CRAFFT)', title: 'Skrining Narkoba & Zat (CRAFFT 2.1+N)' },
+      { id: 3, short: '4. Depresi & Cemas', title: 'Skrining Depresi (PHQ-9A) & Kecemasan (GAD-7)' },
+      { id: 4, short: '5. Refleksi', title: 'Lembar Refleksi Siswa & Klinisi' },
+      { id: 5, short: '6. Hasil & PDF', title: 'Hasil Asesmen, Penanganan & PDF' },
+    ];
+
+    const TRAUMA_EVENTS = [
+      'Bencana alam (banjir, gempa bumi, kebakaran, badai besar)',
+      'Kecelakaan lalu lintas atau kecelakaan berat lainnya',
+      'Ancaman senjata, perampokan, atau tindak kejahatan berat',
+      'Kekerasan fisik berat di dalam rumah / keluarga',
+      'Kekerasan fisik oleh orang lain atau perundungan (bullying) berat',
+      'Menyaksikan langsung kekerasan berat terhadap orang lain',
+      'Pelecehan, sentuhan tidak pantas, atau kekerasan seksual',
+      'Kehilangan orang terdekat secara mendadak atau traumatis'
+    ];
+
+    const CPSS_CLUSTERS = [
+      {
+        code: 'B',
+        name: 'Klaster B — Gejala Intrusi (Mengalami Kembali)',
+        items: [
+          { num: 1, text: 'Ingatan yang menyakitkan tentang peristiwa tersebut muncul tiba-tiba meski tidak ingin diingat.' },
+          { num: 2, text: 'Mengalami mimpi buruk atau mimpi yang menakutkan terkait peristiwa tersebut.' },
+          { num: 3, text: 'Merasa atau bertindak seolah-olah peristiwa menakutkan itu sedang terjadi kembali saat ini (kilas balik).' },
+          { num: 4, text: 'Merasa sangat sedih, takut, atau tertekan saat teringat atau melihat hal yang mengingatkan pada peristiwa itu.' },
+          { num: 5, text: 'Mengalami reaksi fisik kuat (jantung berdebar, berkeringat, gemetar, sesak) saat teringat peristiwa itu.' }
+        ]
+      },
+      {
+        code: 'C',
+        name: 'Klaster C — Penghindaran (Avoidance)',
+        items: [
+          { num: 6, text: 'Berusaha keras menghindari pikiran, perasaan, atau pembicaraan tentang peristiwa tersebut.' },
+          { num: 7, text: 'Berusaha menghindari tempat, orang, benda, atau kegiatan yang mengingatkan pada peristiwa tersebut.' }
+        ]
+      },
+      {
+        code: 'D',
+        name: 'Klaster D — Perubahan Negatif Kognisi & Suasana Hati',
+        items: [
+          { num: 8, text: 'Sulit mengingat bagian-bagian penting dari peristiwa traumatis yang dialami.' },
+          { num: 9, text: 'Memiliki keyakinan sangat negatif tentang diri sendiri, orang lain, atau dunia (misal: "saya rusak", "tidak ada yang bisa dipercaya").' },
+          { num: 10, text: 'Menyalahkan diri sendiri secara berlebihan atas terjadinya peristiwa tersebut.' },
+          { num: 11, text: 'Sering merasakan emosi negatif menetap seperti ketakutan, kemarahan, rasa bersalah, atau malu.' },
+          { num: 12, text: 'Kehilangan minat atau tidak lagi menikmati aktivitas yang dulu disukai.' },
+          { num: 13, text: 'Merasa jauh, terasing, atau sulit dekat dengan keluarga maupun teman.' },
+          { num: 14, text: 'Sulit merasakan emosi positif seperti bahagia, bangga, atau kasih sayang.' }
+        ]
+      },
+      {
+        code: 'E',
+        name: 'Klaster E — Perubahan Keterjagaan & Reaktivitas',
+        items: [
+          { num: 15, text: 'Mudah tersinggung, marah, atau mengalami ledakan emosi tanpa pemicu besar.' },
+          { num: 16, text: 'Melakukan perilaku berisiko, ceroboh, atau yang dapat membahayakan diri sendiri.' },
+          { num: 17, text: 'Merasa selalu waspada berlebihan atau terus-menerus memantau bahaya di sekitar.' },
+          { num: 18, text: 'Sangat mudah terkejut atau kaget terhadap suara maupun gerakan mendadak.' },
+          { num: 19, text: 'Sulit berkonsentrasi saat belajar di kelas atau mengerjakan tugas.' },
+          { num: 20, text: 'Sulit memulai tidur, sering terbangun di malam hari, atau tidur tidak nyenyak.' }
+        ]
+      }
+    ];
+
+    const CPSS_IMPAIRMENTS = [
+      'Menjalankan ibadah atau rutinitas harian',
+      'Mengerjakan tugas rumah / membantu keluarga',
+      'Pertemanan dan pergaulan dengan teman sebaya',
+      'Menikmati hobi, olahraga, atau kegiatan ekstrakurikuler',
+      'Prestasi belajar dan konsentrasi di sekolah',
+      'Hubungan dan komunikasi dengan orang tua / keluarga',
+      'Rasa bahagia dan kepuasan hidup secara umum'
+    ];
+
+    const CRAFFT_A_ITEMS = [
+      { id: 'alkohol', label: '1. Minuman beralkohol (bir, anggur, miras oplosan, dll.)' },
+      { id: 'ganja', label: '2. Ganja / mariyuana / tembakau sintetis (sinte / gorila)' },
+      { id: 'obat', label: '3. Narkoba lain, obat resep/bebas disalahgunakan (pil koplo, tramadol, hexymer, dekstro), atau inhalan (ngelem)' },
+      { id: 'nikotin', label: '4. Rokok konvensional, vape / rokok elektrik, atau produk nikotin lainnya (+N)' }
+    ];
+
+    const CRAFFT_B_ITEMS = [
+      { code: 'C', label: 'C (Car) — Pernahkah kamu naik kendaraan (motor/mobil) yang dikemudikan seseorang (termasuk dirimu sendiri) yang sedang dalam pengaruh alkohol atau zat/narkoba?' },
+      { code: 'R', label: 'R (Relax) — Pernahkah kamu menggunakan alkohol atau zat/narkoba untuk merasa lebih rileks, lebih baik tentang dirimu, atau agar diterima pergaulan?' },
+      { code: 'A', label: 'A (Alone) — Pernahkah kamu menggunakan alkohol atau zat/narkoba saat sedang sendirian?' },
+      { code: 'F1', label: 'F (Forget) — Pernahkah kamu lupa hal-hal yang kamu lakukan saat sedang menggunakan alkohol atau zat/narkoba?' },
+      { code: 'F2', label: 'F (Friends/Family) — Pernahkah keluarga atau temanmu menegur agar kamu mengurangi penggunaan alkohol atau zat/narkoba?' },
+      { code: 'T', label: 'T (Trouble) — Pernahkah kamu mendapat masalah (di sekolah, rumah, atau dengan hukum) saat menggunakan alkohol atau zat/narkoba?' }
+    ];
+
+    const PHQ9_ITEMS = [
+      'Kurang berminat atau kurang bersemangat dalam melakukan berbagai aktivitas sehari-hari.',
+      'Merasa sedih, murung, mudah tersinggung, atau putus asa.',
+      'Sulit tidur, sering terbangun di malam hari, atau justru tidur terlalu lama.',
+      'Merasa sangat lelah atau kurang bertenaga sepanjang hari.',
+      'Nafsu makan sangat berkurang atau justru makan berlebihan secara tidak biasa.',
+      'Merasa buruk tentang diri sendiri — merasa gagal atau mengecewakan keluarga/diri sendiri.',
+      'Sulit berkonsentrasi saat membaca, belajar di kelas, atau menonton.',
+      'Bergerak/berbicara sangat lambat hingga disadari orang lain, atau sebaliknya sangat gelisah dan tidak bisa diam.',
+      'Muncul pikiran bahwa lebih baik mati, atau pikiran untuk menyakiti diri sendiri dengan cara apa pun.'
+    ];
+
+    const GAD7_ITEMS = [
+      'Merasa gugup, cemas, atau sangat tegang.',
+      'Tidak mampu menghentikan atau mengendalikan rasa khawatir.',
+      'Terlalu banyak mengkhawatirkan berbagai hal yang berbeda.',
+      'Sulit merasa santai atau rileks.',
+      'Merasa sangat gelisah sehingga sulit duduk diam dengan tenang.',
+      'Menjadi mudah kesal, jengkel, atau cepat tersinggung.',
+      'Merasa takut seolah-olah sesuatu yang buruk atau mengerikan akan segera terjadi.'
+    ];
+
+    // =========================================================================
+    // STATE APLIKASI
+    // =========================================================================
+    let currentStep = 0;
+    const DEFAULT_LOGO_PATH = 'logo SMPN3KDBT.jpg';
+    const FALLBACK_LOGO_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 135">
+        <path d="M60 6 L112 24 L104 88 C100 110 82 124 60 130 C38 124 20 110 16 88 L8 24 Z" fill="#0f766e" stroke="#facc15" stroke-width="5"/>
+        <path d="M60 16 L102 31 L95 85 C92 103 77 114 60 119 C43 114 28 103 25 85 L18 31 Z" fill="#ffffff"/>
+        <polygon points="60,26 64,38 77,38 67,45 71,57 60,50 49,57 53,45 43,38 56,38" fill="#eab308"/>
+        <text x="60" y="79" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#0f766e">SMPN 3</text>
+        <text x="60" y="96" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="800" fill="#1e293b">KDBT</text>
+        <text x="60" y="111" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" font-weight="700" fill="#0f766e">BANYUMAS</text>
+      </svg>`
+    );
+    let schoolLogoSrc = DEFAULT_LOGO_PATH;
+
+    function applyFallbackLogo(imgEl) {
+      if (imgEl.dataset.fallbackApplied) return;
+      imgEl.dataset.fallbackApplied = '1';
+      imgEl.src = FALLBACK_LOGO_SVG;
+      if (schoolLogoSrc === DEFAULT_LOGO_PATH) {
+        schoolLogoSrc = FALLBACK_LOGO_SVG;
+      }
+    }
+
+    function triggerLogoUpload() {
+      document.getElementById('logo-upload-input').click();
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Mohon pilih file gambar (JPG, PNG, atau WebP).', 'amber');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        schoolLogoSrc = e.target.result;
+        const headerImg = document.getElementById('header-logo-img');
+        const formImg = document.getElementById('form-logo-preview');
+        const statusEl = document.getElementById('logo-file-status');
+        if (headerImg) {
+          delete headerImg.dataset.fallbackApplied;
+          headerImg.src = schoolLogoSrc;
+        }
+        if (formImg) {
+          delete formImg.dataset.fallbackApplied;
+          formImg.src = schoolLogoSrc;
+        }
+        if (statusEl) {
+          statusEl.textContent = `Terunggah: ${file.name}`;
+        }
+        if (currentStep === 5) {
+          renderReport();
+        }
+        showToast('Logo sekolah berhasil diperbarui untuk Header & Laporan PDF.', 'emerald');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function formatTanggalIndo(isoDate) {
+      if (!isoDate) return '-';
+      const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const tahun = parts[0];
+      const idxBulan = parseInt(parts[1], 10) - 1;
+      const hari = parseInt(parts[2], 10);
+      if (isNaN(idxBulan) || !bulan[idxBulan]) return isoDate;
+      return `${hari} ${bulan[idxBulan]} ${tahun}`;
+    }
+
+    // =========================================================================
+    // INISIALISASI UI
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set tanggal hari ini
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('id-tanggal').value = today;
+
+      renderStepper();
+      renderCPSS();
+      renderCRAFFT();
+      renderPHQ9();
+      renderGAD7();
+      updateStepUI();
+    });
+
+    function renderStepper() {
+      const container = document.getElementById('step-tabs');
+      container.innerHTML = STEPS.map((s) => `
+        <button type="button" onclick="goToStep(${s.id})" id="tab-btn-${s.id}"
+          class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition border">
+          ${s.short}
+        </button>
+      `).join('');
+    }
+
+    function renderCPSS() {
+      // Bagian A
+      const traumaEl = document.getElementById('cpss-trauma-list');
+      traumaEl.innerHTML = TRAUMA_EVENTS.map((text, idx) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+          <span class="text-xs sm:text-sm text-slate-700">${idx + 1}. ${text}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="radio" name="trauma_${idx}" id="trauma_${idx}_0" value="0" checked class="scale-radio hidden" />
+            <label for="trauma_${idx}_0" class="cursor-pointer px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600 transition">Tidak</label>
+            <input type="radio" name="trauma_${idx}" id="trauma_${idx}_1" value="1" class="scale-radio hidden" />
+            <label for="trauma_${idx}_1" class="cursor-pointer px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600 transition">Ya</label>
+          </div>
+        </div>
+      `).join('');
+
+      // Bagian B
+      const sympEl = document.getElementById('cpss-symptoms-container');
+      sympEl.innerHTML = CPSS_CLUSTERS.map((cluster) => `
+        <div class="rounded-xl border border-slate-200 overflow-hidden">
+          <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-200">
+            <h4 class="text-xs sm:text-sm font-bold text-slate-800">${cluster.name}</h4>
+          </div>
+          <div class="divide-y divide-slate-100 bg-white">
+            ${cluster.items.map((item) => `
+              <div class="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 transition">
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed"><span class="font-semibold text-slate-900">${item.num}.</span> ${item.text}</p>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${[0, 1, 2, 3, 4].map((val) => `
+                    <input type="radio" name="cpss_${item.num}" id="cpss_${item.num}_${val}" value="${val}" ${val === 0 ? 'checked' : ''} onchange="updateLiveScores()" class="scale-radio hidden" />
+                    <label for="cpss_${item.num}_${val}" class="cursor-pointer w-9 h-9 flex items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:border-teal-500 transition">${val}</label>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      // Bagian C
+      const impEl = document.getElementById('cpss-impairment-list');
+      impEl.innerHTML = CPSS_IMPAIRMENTS.map((text, idx) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+          <span class="text-xs sm:text-sm text-slate-700">${idx + 1}. ${text}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="radio" name="imp_${idx}" id="imp_${idx}_0" value="0" checked class="scale-radio hidden" />
+            <label for="imp_${idx}_0" class="cursor-pointer px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600 transition">Tidak</label>
+            <input type="radio" name="imp_${idx}" id="imp_${idx}_1" value="1" class="scale-radio hidden" />
+            <label for="imp_${idx}_1" class="cursor-pointer px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600 transition">Ya</label>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCRAFFT() {
+      const partA = document.getElementById('crafft-part-a');
+      partA.innerHTML = CRAFFT_A_ITEMS.map((item) => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+          <label for="crafft_a_${item.id}" class="text-xs sm:text-sm font-medium text-slate-800">${item.label}</label>
+          <div class="flex items-center gap-2 shrink-0">
+            <input id="crafft_a_${item.id}" type="number" min="0" max="365" value="0" onchange="updateLiveScores()" class="w-24 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-center bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 outline-none" />
+            <span class="text-xs text-slate-500">hari</span>
+          </div>
+        </div>
+      `).join('');
+
+      const partB = document.getElementById('crafft-part-b');
+      partB.innerHTML = CRAFFT_B_ITEMS.map((item) => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white">
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${item.label}</p>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="radio" name="crafft_b_${item.code}" id="crafft_b_${item.code}_0" value="0" checked onchange="updateLiveScores()" class="scale-radio hidden" />
+            <label for="crafft_b_${item.code}_0" class="cursor-pointer px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600 transition">Tidak (0)</label>
+            <input type="radio" name="crafft_b_${item.code}" id="crafft_b_${item.code}_1" value="1" onchange="updateLiveScores()" class="scale-radio hidden" />
+            <label for="crafft_b_${item.code}_1" class="cursor-pointer px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-600 transition">Ya (1)</label>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPHQ9() {
+      const container = document.getElementById('phq9-container');
+      container.innerHTML = PHQ9_ITEMS.map((text, idx) => {
+        const num = idx + 1;
+        const isCritical = num === 9;
+        return `
+          <div class="p-3.5 rounded-xl border ${isCritical ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200 bg-white'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-xs sm:text-sm ${isCritical ? 'text-rose-950 font-semibold' : 'text-slate-700'} leading-relaxed">
+              <span class="font-bold">${num}.</span> ${text}
+              ${isCritical ? '<span class="inline-block ml-1 px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold uppercase align-middle">Butir Keselamatan</span>' : ''}
+            </p>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${[0, 1, 2, 3].map((val) => `
+                <input type="radio" name="phq_${num}" id="phq_${num}_${val}" value="${val}" ${val === 0 ? 'checked' : ''} onchange="updateLiveScores()" class="scale-radio hidden" />
+                <label for="phq_${num}_${val}" class="cursor-pointer w-9 h-9 flex items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:border-teal-500 transition">${val}</label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGAD7() {
+      const container = document.getElementById('gad7-container');
+      container.innerHTML = GAD7_ITEMS.map((text, idx) => {
+        const num = idx + 1;
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed"><span class="font-bold text-slate-900">${num}.</span> ${text}</p>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${[0, 1, 2, 3].map((val) => `
+                <input type="radio" name="gad_${num}" id="gad_${num}_${val}" value="${val}" ${val === 0 ? 'checked' : ''} onchange="updateLiveScores()" class="scale-radio hidden" />
+                <label for="gad_${num}_${val}" class="cursor-pointer w-9 h-9 flex items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:border-teal-500 transition">${val}</label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // NAVIGASI TAHAP
+    // =========================================================================
+    function goToStep(stepIndex) {
+      currentStep = stepIndex;
+      if (currentStep === 5) {
+        renderReport();
+      }
+      updateStepUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextStep() {
+      if (currentStep < STEPS.length - 1) {
+        goToStep(currentStep + 1);
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) {
+        goToStep(currentStep - 1);
+      }
+    }
+
+    function updateStepUI() {
+      STEPS.forEach((s) => {
+        const panel = document.getElementById(`step-${s.id}`);
+        const tab = document.getElementById(`tab-btn-${s.id}`);
+        if (s.id === currentStep) {
+          panel.classList.remove('hidden');
+          tab.className = 'whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold transition border bg-teal-700 text-white border-teal-700 shadow-sm';
+        } else if (s.id < currentStep) {
+          panel.classList.add('hidden');
+          tab.className = 'whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition border bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100';
+        } else {
+          panel.classList.add('hidden');
+          tab.className = 'whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition border bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        }
+      });
+
+      const pct = Math.round(((currentStep + 1) / STEPS.length) * 100);
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('progress-percent').textContent = `${pct}%`;
+      document.getElementById('progress-label').textContent = `Tahap ${currentStep + 1} dari ${STEPS.length}: ${STEPS[currentStep].title}`;
+
+      document.getElementById('btn-prev').disabled = currentStep === 0;
+      const btnNext = document.getElementById('btn-next');
+      if (currentStep === STEPS.length - 1) {
+        btnNext.classList.add('hidden');
+      } else {
+        btnNext.classList.remove('hidden');
+        btnNext.querySelector('span').textContent = currentStep === STEPS.length - 2 ? 'Lihat Hasil & Laporan PDF' : 'Lanjut';
+      }
+    }
+
+    // =========================================================================
+    // KALKULASI SKOR & PEMETAAN KLINIS
+    // =========================================================================
+    function getRadioVal(name) {
+      const checked = document.querySelector(`input[name="${name}"]:checked`);
+      return checked ? parseInt(checked.value, 10) : 0;
+    }
+
+    function calculateResults() {
+      // 1. CPSS-5-SR
+      const traumaExposed = TRAUMA_EVENTS.filter((_, i) => getRadioVal(`trauma_${i}`) === 1);
+      const clusterB = [1, 2, 3, 4, 5].reduce((acc, n) => acc + getRadioVal(`cpss_${n}`), 0);
+      const clusterC = [6, 7].reduce((acc, n) => acc + getRadioVal(`cpss_${n}`), 0);
+      const clusterD = [8, 9, 10, 11, 12, 13, 14].reduce((acc, n) => acc + getRadioVal(`cpss_${n}`), 0);
+      const clusterE = [15, 16, 17, 18, 19, 20].reduce((acc, n) => acc + getRadioVal(`cpss_${n}`), 0);
+      const cpssTotal = clusterB + clusterC + clusterD + clusterE;
+      const cpssImpairment = CPSS_IMPAIRMENTS.reduce((acc, _, i) => acc + getRadioVal(`imp_${i}`), 0);
+
+      let cpssCategory = 'Minimal';
+      let cpssColor = 'emerald';
+      let cpssProbable = false;
+      if (cpssTotal <= 10) { cpssCategory = 'Minimal'; cpssColor = 'emerald'; }
+      else if (cpssTotal <= 20) { cpssCategory = 'Ringan'; cpssColor = 'amber'; }
+      else if (cpssTotal <= 40) {
+        cpssCategory = cpssTotal >= 31 ? 'Sedang (Probable PTSD)' : 'Sedang';
+        cpssColor = cpssTotal >= 31 ? 'orange' : 'amber';
+        cpssProbable = cpssTotal >= 31;
+      } else if (cpssTotal <= 60) {
+        cpssCategory = 'Berat (Probable PTSD)';
+        cpssColor = 'rose';
+        cpssProbable = true;
+      } else {
+        cpssCategory = 'Sangat Berat (Probable PTSD)';
+        cpssColor = 'rose';
+        cpssProbable = true;
+      }
+
+      // 2. CRAFFT 2.1+N
+      const daysAlkohol = Math.max(0, parseInt(document.getElementById('crafft_a_alkohol').value || '0', 10));
+      const daysGanja = Math.max(0, parseInt(document.getElementById('crafft_a_ganja').value || '0', 10));
+      const daysObat = Math.max(0, parseInt(document.getElementById('crafft_a_obat').value || '0', 10));
+      const daysNikotin = Math.max(0, parseInt(document.getElementById('crafft_a_nikotin').value || '0', 10));
+      const anySubstanceUse = (daysAlkohol + daysGanja + daysObat) > 0;
+      const nicotineUse = daysNikotin > 0;
+
+      const crafftC = getRadioVal('crafft_b_C');
+      const crafftScore = CRAFFT_B_ITEMS.reduce((acc, item) => acc + getRadioVal(`crafft_b_${item.code}`), 0);
+
+      let crafftRisk = 'Risiko Rendah';
+      let crafftColor = 'emerald';
+      if (anySubstanceUse && crafftScore >= 2) {
+        crafftRisk = 'Risiko Tinggi (Skrining Positif SUD)';
+        crafftColor = 'rose';
+      } else if ((!anySubstanceUse && crafftC === 1) || (anySubstanceUse && crafftScore <= 1)) {
+        crafftRisk = 'Risiko Sedang';
+        crafftColor = 'amber';
+      }
+
+      // 3. PHQ-9A
+      const phqTotal = PHQ9_ITEMS.reduce((acc, _, i) => acc + getRadioVal(`phq_${i + 1}`), 0);
+      const phqItem9 = getRadioVal('phq_9');
+      let phqCategory = 'Minimal';
+      let phqColor = 'emerald';
+      if (phqTotal <= 4) { phqCategory = 'Minimal'; phqColor = 'emerald'; }
+      else if (phqTotal <= 9) { phqCategory = 'Ringan'; phqColor = 'amber'; }
+      else if (phqTotal <= 14) { phqCategory = 'Sedang'; phqColor = 'orange'; }
+      else if (phqTotal <= 19) { phqCategory = 'Sedang-Berat'; phqColor = 'rose'; }
+      else { phqCategory = 'Berat'; phqColor = 'rose'; }
+
+      // 4. GAD-7
+      const gadTotal = GAD7_ITEMS.reduce((acc, _, i) => acc + getRadioVal(`gad_${i + 1}`), 0);
+      let gadCategory = 'Minimal';
+      let gadColor = 'emerald';
+      if (gadTotal <= 4) { gadCategory = 'Minimal'; gadColor = 'emerald'; }
+      else if (gadTotal <= 9) { gadCategory = 'Ringan'; gadColor = 'amber'; }
+      else if (gadTotal <= 14) { gadCategory = 'Sedang'; gadColor = 'orange'; }
+      else { gadCategory = 'Berat'; gadColor = 'rose'; }
+
+      return {
+        cpss: { total: cpssTotal, clusterB, clusterC, clusterD, clusterE, impairment: cpssImpairment, traumaExposed, category: cpssCategory, color: cpssColor, probable: cpssProbable },
+        crafft: { score: crafftScore, daysAlkohol, daysGanja, daysObat, daysNikotin, anySubstanceUse, nicotineUse, crafftC, risk: crafftRisk, color: crafftColor },
+        phq: { total: phqTotal, item9: phqItem9, category: phqCategory, color: phqColor },
+        gad: { total: gadTotal, category: gadCategory, color: gadColor }
+      };
+    }
+
+    function updateLiveScores() {
+      const res = calculateResults();
+      document.getElementById('live-cpss-score').textContent = res.cpss.total;
+      document.getElementById('live-crafft-score').textContent = res.crafft.score;
+      document.getElementById('live-phq-score').textContent = res.phq.total;
+      document.getElementById('live-gad-score').textContent = res.gad.total;
+
+      // Fitur Keselamatan Kritis PHQ-9A Item 9
+      const safetyBanner = document.getElementById('global-safety-banner');
+      if (res.phq.item9 >= 1) {
+        safetyBanner.classList.remove('hidden');
+      } else {
+        safetyBanner.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // RENDER LAPORAN HASIL ASESMEN & REKOMENDASI OTOMATIS
+    // =========================================================================
+    function badgeClasses(color) {
+      const map = {
+        emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        amber: 'bg-amber-50 text-amber-800 border-amber-200',
+        orange: 'bg-orange-50 text-orange-800 border-orange-200',
+        rose: 'bg-rose-50 text-rose-800 border-rose-200'
+      };
+      return map[color] || map.emerald;
+    }
+
+    function barColor(color) {
+      const map = {
+        emerald: 'bg-emerald-600',
+        amber: 'bg-amber-500',
+        orange: 'bg-orange-500',
+        rose: 'bg-rose-600'
+      };
+      return map[color] || 'bg-teal-600';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function buildRecommendations(res) {
+      const recs = {
+        sekolah: [],
+        psikoterapi: [],
+        medis: [],
+        keluarga: []
+      };
+
+      // 1. Sekolah & BK
+      recs.sekolah.push('Berikan psikoedukasi kesehatan mental remaja yang empatik, tanpa stigma, serta ciptakan lingkungan kelas yang aman dan suportif.');
+      if (res.cpss.total >= 11) {
+        recs.sekolah.push('Terapkan pendekatan Trauma-Informed School: hindari pemicu trauma di kelas, berikan kelonggaran tugas sementara, dan sediakan ruang tenang di ruang BK saat siswa merasa kewalahan.');
+      }
+      if (res.crafft.anySubstanceUse || res.crafft.nicotineUse) {
+        recs.sekolah.push('Lakukan konseling individual berkala oleh Guru BK tanpa pendekatan hukuman semata; perkuat kegiatan ekstrakurikuler positif dan pengawasan pergaulan.');
+      }
+      if (res.phq.total >= 10 || res.gad.total >= 10) {
+        recs.sekolah.push('Koordinasi dengan wali kelas untuk memantau kehadiran, konsentrasi belajar, dan relasi sosial murid secara berkala.');
+      }
+
+      // 2. Psikoterapi Berbasis Bukti
+      if (res.cpss.total >= 21) {
+        recs.psikoterapi.push('<strong>PTSD (CPSS-5-SR ≥ 21):</strong> Direkomendasikan psikoterapi lini pertama berbasis bukti yaitu <em>Trauma-Focused Cognitive Behavioral Therapy (TF-CBT)</em> atau <em>EMDR</em> oleh Psikiater/Psikolog Klinis Anak & Remaja.');
+      } else if (res.cpss.total >= 11) {
+        recs.psikoterapi.push('<strong>Gejala Trauma Ringan:</strong> Ajarkan teknik stabilisasi emosi, <em>grounding</em>, dan relaksasi pernapasan; evaluasi ulang dalam 2–4 minggu.');
+      }
+
+      if (res.crafft.color === 'rose') {
+        recs.psikoterapi.push('<strong>Narkoba/Zat (CRAFFT Positif ≥ 2):</strong> Lakukan <em>Brief Intervention</em> berbasis <em>Motivational Interviewing (MI)</em> dan asesmen mendalam untuk <em>Substance Use Disorder (DSM-5)</em>.');
+      } else if (res.crafft.color === 'amber' || res.crafft.nicotineUse) {
+        recs.psikoterapi.push('<strong>Risiko Zat/Nikotin:</strong> Berikan edukasi risiko kesehatan otak remaja, <em>Brief Advice</em> berhenti rokok/vape, serta latihan ketahanan diri terhadap tekanan teman sebaya (<em>refusal skills</em>).');
+      }
+
+      if (res.phq.total >= 10 || res.gad.total >= 10) {
+        recs.psikoterapi.push('<strong>Depresi/Kecemasan Sedang–Berat:</strong> Direkomendasikan <em>Cognitive Behavioral Therapy (CBT)</em> remaja, aktivasi perilaku, dan restrukturisasi kognitif.');
+      } else {
+        recs.psikoterapi.push('<strong>Promotif/Preventif:</strong> Latihan regulasi emosi, manajemen stres akademik, dan higiene tidur sehat (8–10 jam/malam).');
+      }
+
+      // 3. Kriteria Rujukan Medis / Psikiater / BNN / IPWL
+      if (res.phq.item9 >= 1) {
+        recs.medis.push('<strong class="text-rose-700">DARURAT KESELAMATAN:</strong> Rujukan SEGERA ke Psikiater / IGD RS terdekat untuk evaluasi risiko bunuh diri akut dan stabilisasi krisis. Hubungi Layanan Krisis Kemenkes 119 ext 8.');
+      }
+      if (res.cpss.probable || res.phq.total >= 15 || res.gad.total >= 15) {
+        recs.medis.push('Rujuk ke <strong>Poli Psikiatri Anak & Remaja (Sp.KJ)</strong> untuk wawancara diagnostik definitif dan pertimbangan evaluasi farmakoterapi (misalnya golongan SSRI sesuai pedoman klinis) apabila gejala berat, komorbid, atau tidak membaik dengan psikoterapi.');
+      }
+      if (res.crafft.color === 'rose') {
+        recs.medis.push('Pertimbangkan rujukan ke layanan rehabilitasi medis/sosial ramah remaja atau <strong>IPWL (Institusi Penerima Wajib Lapor) / Klinik BNN</strong> setempat secara rahasia dan non-diskriminatif.');
+      }
+      if (recs.medis.length === 0) {
+        recs.medis.push('Belum memerlukan rujukan medis darurat saat ini. Lakukan pemantauan rutin oleh Guru BK dan evaluasi ulang 1–3 bulan atau segera bila gejala memberat.');
+      }
+
+      // 4. Keterlibatan Orang Tua & Safety Plan
+      recs.keluarga.push('Libatkan orang tua/wali melalui komunikasi yang hangat, empatik, dan fokus pada keselamatan serta pemulihan anak.');
+      if (res.phq.item9 >= 1 || res.cpss.probable || res.phq.total >= 15) {
+        recs.keluarga.push('Susun <strong>Rencana Keamanan (Safety Plan)</strong> tertulis bersama murid dan orang tua: mengenali tanda bahaya, mengamankan benda berbahaya di rumah, serta daftar kontak darurat.');
+      }
+      if (res.crafft.crafftC === 1) {
+        recs.keluarga.push('Buat kesepakatan keselamatan transportasi dengan orang tua (<em>Contract for Life</em>) agar murid tidak pernah naik kendaraan yang dikemudikan orang dalam pengaruh alkohol/zat.');
+      }
+
+      return recs;
+    }
+
+    function renderReport() {
+      const res = calculateResults();
+      const recs = buildRecommendations(res);
+
+      const nama = document.getElementById('id-nama').value.trim() || 'Murid (Anonim)';
+      const nisn = document.getElementById('id-nisn').value.trim() || '-';
+      const kelas = document.getElementById('id-kelas').value;
+      const usia = document.getElementById('id-usia').value || '-';
+      const jk = document.getElementById('id-jk').value;
+      const tanggal = document.getElementById('id-tanggal').value || '-';
+      const tanggalIndo = formatTanggalIndo(tanggal);
+      const kepsekNama = document.getElementById('id-kepsek-nama').value.trim() || 'Purwoko Jugo Prijono, S. Pd';
+      const kepsekNip = document.getElementById('id-kepsek-nip').value.trim() || 'NIP.196801261998021002';
+      const bkNama = document.getElementById('id-bk-nama').value.trim() || 'Farid Ahmat Toga, S. Pd';
+      const bkNip = document.getElementById('id-bk-nip').value.trim() || 'NIP.19860624201001008';
+      const pemeriksa = document.getElementById('id-pemeriksa').value.trim() || 'Psikiater / Dokter Pemeriksa';
+      const pemeriksaSip = document.getElementById('id-pemeriksa-sip').value.trim();
+      const traumaDesc = document.getElementById('cpss-trauma-desc').value.trim();
+
+      const refPerasaan = document.getElementById('ref-perasaan').value.trim() || '-';
+      const refBeban = document.getElementById('ref-beban').value.trim() || '-';
+      const refDukungan = document.getElementById('ref-dukungan').value.trim() || '-';
+      const refHarapan = document.getElementById('ref-harapan').value.trim() || '-';
+
+      const klinisObs = document.getElementById('klinis-observasi').value.trim() || '-';
+      const klinisFaktor = document.getElementById('klinis-faktor').value.trim() || '-';
+      const klinisTindak = document.getElementById('klinis-tindaklanjut').value.trim() || '-';
+
+      const pctCpss = Math.round((res.cpss.total / 80) * 100);
+      const pctCrafft = Math.round((res.crafft.score / 6) * 100);
+      const pctPhq = Math.round((res.phq.total / 27) * 100);
+      const pctGad = Math.round((res.gad.total / 21) * 100);
+
+      const reportEl = document.getElementById('report-printable');
+      reportEl.innerHTML = `
+        <!-- Kop Dokumen Resmi dengan Logo di Pojok Kiri Atas -->
+        <div class="border-b-2 border-teal-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img src="${schoolLogoSrc}" alt="Logo SMPN 3 Kedungbanteng" onerror="applyFallbackLogo(this)" class="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0" />
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Pemerintah Kabupaten Banyumas • Dinas Pendidikan</p>
+              <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">SMP NEGERI 3 KEDUNGBANTENG</h1>
+              <p class="text-xs sm:text-sm font-bold text-teal-800 mt-0.5">LEMBAR HASIL ASESMEN KESEHATAN MENTAL REMAJA</p>
+              <p class="text-[11px] text-slate-500">Layanan Psikiatri &amp; Bimbingan Konseling Sekolah</p>
+            </div>
+          </div>
+          <div class="text-xs text-slate-600 sm:text-right shrink-0">
+            <p><span class="font-semibold">Sifat Dokumen:</span> RAHASIA MEDIS / BK</p>
+            <p><span class="font-semibold">Tanggal:</span> ${escapeHtml(tanggalIndo)}</p>
+          </div>
+        </div>
+
+        ${res.phq.item9 >= 1 ? `
+        <div class="p-4 rounded-xl bg-rose-50 border-2 border-rose-600 text-rose-900 avoid-break">
+          <p class="text-sm font-extrabold uppercase">PERINGATAN DARURAT KESELAMATAN (PHQ-9A ITEM 9 POSITIF — SKOR ${res.phq.item9})</p>
+          <p class="text-xs sm:text-sm mt-1">Murid melaporkan adanya pikiran lebih baik mati atau menyakiti diri sendiri. Wajib dilakukan pengawasan langsung, pemberitahuan segera kepada orang tua/wali, asesmen risiko bunuh diri oleh Psikiater/Dokter, serta rujukan IGD RS terdekat atau Layanan Krisis Kemenkes 119 ext 8 / Healing119.id.</p>
+        </div>` : ''}
+
+        <!-- Identitas -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm avoid-break">
+          <div><span class="text-slate-500 block text-xs">Nama / Inisial Murid</span><strong class="text-slate-900">${escapeHtml(nama)}</strong></div>
+          <div><span class="text-slate-500 block text-xs">NISN / Kode Anonim</span><strong class="text-slate-900">${escapeHtml(nisn)}</strong></div>
+          <div><span class="text-slate-500 block text-xs">Kelas / Usia</span><strong class="text-slate-900">Kelas ${escapeHtml(kelas)} (${escapeHtml(usia)} th)</strong></div>
+          <div><span class="text-slate-500 block text-xs">Jenis Kelamin</span><strong class="text-slate-900">${escapeHtml(jk)}</strong></div>
+          <div class="col-span-2"><span class="text-slate-500 block text-xs">Pemeriksa / Pendamping</span><strong class="text-slate-900">${escapeHtml(pemeriksa)}</strong></div>
+        </div>
+
+        <!-- Ringkasan Kartu Skor 4 Domain -->
+        <div class="avoid-break">
+          <h3 class="text-base font-bold text-slate-900 mb-3">1. Ringkasan Profil Risiko & Pemetaan Tingkat Keparahan</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-4 rounded-xl border ${badgeClasses(res.cpss.color)}">
+              <p class="text-xs font-semibold uppercase tracking-wide opacity-80">PTSD (CPSS-5-SR)</p>
+              <p class="text-2xl font-extrabold mt-1">${res.cpss.total} <span class="text-xs font-medium">/ 80</span></p>
+              <p class="text-xs font-bold mt-1">${res.cpss.category}</p>
+              <p class="text-[11px] mt-1 opacity-85">Gangguan Fungsi: ${res.cpss.impairment}/7</p>
+            </div>
+            <div class="p-4 rounded-xl border ${badgeClasses(res.crafft.color)}">
+              <p class="text-xs font-semibold uppercase tracking-wide opacity-80">Narkoba (CRAFFT 2.1)</p>
+              <p class="text-2xl font-extrabold mt-1">${res.crafft.score} <span class="text-xs font-medium">/ 6</span></p>
+              <p class="text-xs font-bold mt-1">${res.crafft.risk}</p>
+              <p class="text-[11px] mt-1 opacity-85">${res.crafft.nicotineUse ? '⚠ Penggunaan Nikotin/Vape (+N)' : 'Nikotin/Vape: 0 hari'}</p>
+            </div>
+            <div class="p-4 rounded-xl border ${badgeClasses(res.phq.color)}">
+              <p class="text-xs font-semibold uppercase tracking-wide opacity-80">Depresi (PHQ-9A)</p>
+              <p class="text-2xl font-extrabold mt-1">${res.phq.total} <span class="text-xs font-medium">/ 27</span></p>
+              <p class="text-xs font-bold mt-1">${res.phq.category}</p>
+              <p class="text-[11px] mt-1 opacity-85">Item 9 (Bunuh Diri): ${res.phq.item9}</p>
+            </div>
+            <div class="p-4 rounded-xl border ${badgeClasses(res.gad.color)}">
+              <p class="text-xs font-semibold uppercase tracking-wide opacity-80">Kecemasan (GAD-7)</p>
+              <p class="text-2xl font-extrabold mt-1">${res.gad.total} <span class="text-xs font-medium">/ 21</span></p>
+              <p class="text-xs font-bold mt-1">${res.gad.category}</p>
+              <p class="text-[11px] mt-1 opacity-85">Skrining 2 minggu terakhir</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visualisasi Grafik Batang (CSS/SVG ramah PDF) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 avoid-break">
+          <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-slate-700 mb-3">Grafik Persentase Skor 4 Domain Utama</h4>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold">PTSD (CPSS-5-SR)</span><span>${res.cpss.total}/80 (${pctCpss}%)</span></div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${barColor(res.cpss.color)} rounded-full" style="width:${pctCpss}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold">Narkoba/Zat (CRAFFT)</span><span>${res.crafft.score}/6 (${pctCrafft}%)</span></div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${barColor(res.crafft.color)} rounded-full" style="width:${pctCrafft}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold">Depresi (PHQ-9A)</span><span>${res.phq.total}/27 (${pctPhq}%)</span></div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${barColor(res.phq.color)} rounded-full" style="width:${pctPhq}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold">Kecemasan (GAD-7)</span><span>${res.gad.total}/21 (${pctGad}%)</span></div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${barColor(res.gad.color)} rounded-full" style="width:${pctGad}%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-slate-700 mb-3">Rincian 4 Klaster Gejala PTSD (DSM-5)</h4>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold">Klaster B: Intrusi (Item 1–5)</span><span>${res.cpss.clusterB} / 20</span></div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-teal-600 rounded-full" style="width:${Math.round((res.cpss.clusterB / 20) * 100)}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold">Klaster C: Penghindaran (Item 6–7)</span><span>${res.cpss.clusterC} / 8</span></div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-teal-600 rounded-full" style="width:${Math.round((res.cpss.clusterC / 8) * 100)}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold">Klaster D: Kognisi & Mood (Item 8–14)</span><span>${res.cpss.clusterD} / 28</span></div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-teal-600 rounded-full" style="width:${Math.round((res.cpss.clusterD / 28) * 100)}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-semibold">Klaster E: Keterjagaan (Item 15–20)</span><span>${res.cpss.clusterE} / 24</span></div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-teal-600 rounded-full" style="width:${Math.round((res.cpss.clusterE / 24) * 100)}%"></div></div>
+              </div>
+            </div>
+            ${res.cpss.traumaExposed.length > 0 ? `<p class="text-[11px] text-slate-600 mt-3"><strong>Paparan Trauma (${res.cpss.traumaExposed.length} jenis):</strong> ${escapeHtml(res.cpss.traumaExposed.join('; '))}${traumaDesc ? ` — <em>"${escapeHtml(traumaDesc)}"</em>` : ''}</p>` : '<p class="text-[11px] text-slate-500 mt-3">Tidak ada paparan peristiwa traumatis yang dilaporkan pada Bagian A.</p>'}
+          </div>
+        </div>
+
+        <!-- Rencana Penanganan Terstruktur -->
+        <div class="avoid-break">
+          <h3 class="text-base font-bold text-slate-900 mb-3">2. Rekomendasi Penanganan & Tatalaksana Klinis Terstruktur</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-teal-900 mb-2">A. Psikoedukasi & Intervensi Sekolah (Guru BK & Wali Kelas)</h4>
+              <ul class="list-disc pl-4 space-y-1.5 text-slate-700">${recs.sekolah.map(r => `<li>${r}</li>`).join('')}</ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-teal-900 mb-2">B. Psikoterapi Berbasis Bukti</h4>
+              <ul class="list-disc pl-4 space-y-1.5 text-slate-700">${recs.psikoterapi.map(r => `<li>${r}</li>`).join('')}</ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-teal-900 mb-2">C. Rujukan Medis / Psikiater / BNN / IPWL & Farmakoterapi</h4>
+              <ul class="list-disc pl-4 space-y-1.5 text-slate-700">${recs.medis.map(r => `<li>${r}</li>`).join('')}</ul>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <h4 class="font-bold text-teal-900 mb-2">D. Keterlibatan Orang Tua & Rencana Keamanan (Safety Plan)</h4>
+              <ul class="list-disc pl-4 space-y-1.5 text-slate-700">${recs.keluarga.map(r => `<li>${r}</li>`).join('')}</ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Refleksi Siswa & Catatan Klinis -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm avoid-break">
+          <div class="p-4 rounded-xl border border-slate-200">
+            <h3 class="font-bold text-slate-900 mb-2">3. Hasil Refleksi Murid</h3>
+            <p class="mb-1.5"><span class="font-semibold text-slate-700">Perasaan saat ini:</span> ${escapeHtml(refPerasaan)}</p>
+            <p class="mb-1.5"><span class="font-semibold text-slate-700">Beban utama:</span> ${escapeHtml(refBeban)}</p>
+            <p class="mb-1.5"><span class="font-semibold text-slate-700">Sumber dukungan:</span> ${escapeHtml(refDukungan)}</p>
+            <p><span class="font-semibold text-slate-700">Harapan murid:</span> ${escapeHtml(refHarapan)}</p>
+          </div>
+          <div class="p-4 rounded-xl border border-slate-200">
+            <h3 class="font-bold text-slate-900 mb-2">4. Catatan Klinis Psikiater / Guru BK</h3>
+            <p class="mb-1.5"><span class="font-semibold text-slate-700">Observasi perilaku:</span> ${escapeHtml(klinisObs)}</p>
+            <p class="mb-1.5"><span class="font-semibold text-slate-700">Faktor protektif & risiko:</span> ${escapeHtml(klinisFaktor)}</p>
+            <p><span class="font-semibold text-slate-700">Rencana tindak lanjut:</span> ${escapeHtml(klinisTindak)}</p>
+          </div>
+        </div>
+        <!-- Kolom Tanda Tangan Resmi -->
+        <div class="pt-4 text-xs text-slate-800 avoid-break">
+          <div class="text-right mb-3 font-medium">
+            Kedungbanteng, ${escapeHtml(tanggalIndo)}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
+            <div>
+              <p>Mengetahui,</p>
+              <p class="font-semibold">Kepala Sekolah</p>
+              <p class="text-[11px] text-slate-500">SMPN 3 Kedungbanteng</p>
+              <div class="h-16"></div>
+              <p class="font-bold underline underline-offset-4 text-slate-900">${escapeHtml(kepsekNama)}</p>
+              <p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(kepsekNip)}</p>
+            </div>
+            <div>
+              <p>Pendamping Sekolah,</p>
+              <p class="font-semibold">Guru Bimbingan dan Konseling (BK)</p>
+              <p class="text-[11px] text-slate-500">SMPN 3 Kedungbanteng</p>
+              <div class="h-16"></div>
+              <p class="font-bold underline underline-offset-4 text-slate-900">${escapeHtml(bkNama)}</p>
+              <p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(bkNip)}</p>
+            </div>
+            <div>
+              <p>Pemeriksa Klinis,</p>
+              <p class="font-semibold">Psikiater / Dokter Pemeriksa</p>
+              <p class="text-[11px] text-slate-500">Tim Layanan Kesehatan Mental</p>
+              <div class="h-16"></div>
+              <p class="font-bold underline underline-offset-4 text-slate-900">${escapeHtml(pemeriksa)}</p>
+              ${pemeriksaSip ? `<p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(pemeriksaSip)}</p>` : '<p class="text-[11px] text-slate-400 mt-0.5">&nbsp;</p>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // EKSPOR PDF (html2pdf.js dengan fallback window.print())
+    // =========================================================================
+    function downloadPDF() {
+      const btn = document.getElementById('btn-download-pdf');
+      const element = document.getElementById('report-printable');
+      const rawName = (document.getElementById('id-nama').value.trim() || 'Murid').replace(/[^a-zA-Z0-9]/g, '_');
+      const filename = `Hasil_Asesmen_Kesehatan_Mental_${rawName}_SMPN3Kedungbanteng.pdf`;
+
+      if (typeof html2pdf === 'undefined') {
+        showToast('Pustaka PDF sedang offline. Membuka dialog Cetak / Simpan PDF browser...', 'amber');
+        window.print();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      showToast('Menyiapkan dokumen PDF A4...', 'teal');
+
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+
+      html2pdf().set(opt).from(element).save().then(() => {
+        showToast(`Berhasil mengunduh: ${filename}`, 'emerald');
+      }).catch(() => {
+        showToast('Gagal membuat PDF otomatis. Dialihkan ke mode Cetak Browser.', 'amber');
+        window.print();
+      }).finally(() => {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      });
+    }
+
+    // =========================================================================
+    // CONTOH DATA (DEMO) & RESET FORM
+    // =========================================================================
+    function setRadio(name, val) {
+      const el = document.getElementById(`${name}_${val}`);
+      if (el) el.checked = true;
+    }
+
+    function fillDemoData() {
+      document.getElementById('id-nama').value = 'R.P. (Contoh Simulasi)';
+      document.getElementById('id-nisn').value = '0091234567';
+      document.getElementById('id-kelas').value = 'VIII';
+      document.getElementById('id-usia').value = '14';
+      document.getElementById('id-jk').value = 'Laki-laki';
+      document.getElementById('id-pemeriksa').value = 'dr. Anisa Rahmawati, Sp.KJ';
+
+      // Trauma & CPSS-5-SR (Skor ~38 -> Sedang / Probable PTSD)
+      setRadio('trauma_3', 1);
+      setRadio('trauma_4', 1);
+      document.getElementById('cpss-trauma-desc').value = 'Mengalami perundungan fisik dan verbal berulang di lingkungan luar sekolah serta konflik rumah tangga.';
+      const demoCpss = [3, 2, 2, 3, 2, 3, 3, 1, 2, 2, 2, 2, 2, 1, 2, 1, 2, 1, 2, 2]; // Total 40
+      demoCpss.forEach((v, i) => setRadio(`cpss_${i + 1}`, v));
+      [0, 2, 4, 5, 6].forEach((i) => setRadio(`imp_${i}`, 1));
+
+      // CRAFFT 2.1+N (Risiko Sedang + Nikotin/Vape)
+      document.getElementById('crafft_a_alkohol').value = 2;
+      document.getElementById('crafft_a_ganja').value = 0;
+      document.getElementById('crafft_a_obat').value = 0;
+      document.getElementById('crafft_a_nikotin').value = 15;
+      setRadio('crafft_b_C', 1);
+      setRadio('crafft_b_R', 1);
+      setRadio('crafft_b_A', 0);
+      setRadio('crafft_b_F1', 0);
+      setRadio('crafft_b_F2', 0);
+      setRadio('crafft_b_T', 0);
+
+      // PHQ-9A (Skor 13 -> Sedang, Item 9 = 0 agar aman secara default)
+      const demoPhq = [2, 2, 2, 2, 1, 2, 1, 1, 0];
+      demoPhq.forEach((v, i) => setRadio(`phq_${i + 1}`, v));
+
+      // GAD-7 (Skor 11 -> Sedang)
+      const demoGad = [2, 2, 2, 1, 1, 2, 1];
+      demoGad.forEach((v, i) => setRadio(`gad_${i + 1}`, v));
+
+      // Refleksi
+      document.getElementById('ref-perasaan').value = 'Merasa cukup lega karena ada yang mau mendengarkan tanpa memarahi.';
+      document.getElementById('ref-beban').value = 'Sering teringat kejadian dibully dan sulit tidur nyenyak di malam hari.';
+      document.getElementById('ref-dukungan').value = 'Ibu dan Guru BK di sekolah.';
+      document.getElementById('ref-harapan').value = 'Ingin bisa belajar dengan tenang lagi dan berhenti menggunakan vape.';
+
+      document.getElementById('klinis-observasi').value = 'Murid kooperatif, penampilan cukup rapi, afek tampak cemas saat membahas perundungan, kontak mata membaik di akhir sesi.';
+      document.getElementById('klinis-faktor').value = 'Protektif: kedekatan dengan ibu & kesadaran mencari bantuan. Risiko: paparan perundungan & pengaruh teman sebaya terkait vape/alkohol.';
+      document.getElementById('klinis-tindaklanjut').value = 'Rujuk evaluasi psikiatri anak & remaja untuk TF-CBT, konseling MI berhenti vape/alkohol, serta pertemuan suportif dengan ibu dalam pekan ini.';
+
+      updateLiveScores();
+      if (currentStep === 5) renderReport();
+      showToast('Contoh data simulasi berhasil diisikan. Anda dapat meninjau tiap tahap atau langsung ke tab "6. Hasil & PDF".', 'teal');
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmResetForm() {
+      closeResetModal();
+      document.querySelectorAll('input[type="text"], textarea').forEach((el) => { el.value = ''; });
+      // Pertahankan nilai default resmi pejabat SMPN 3 Kedungbanteng
+      document.getElementById('id-kepsek-nama').value = 'Purwoko Jugo Prijono, S. Pd';
+      document.getElementById('id-kepsek-nip').value = 'NIP.196801261998021002';
+      document.getElementById('id-bk-nama').value = 'Farid Ahmat Toga, S. Pd';
+      document.getElementById('id-bk-nip').value = 'NIP.19860624201001008';
+
+      document.getElementById('id-usia').value = '14';
+      document.getElementById('id-kelas').value = 'VIII';
+      document.getElementById('id-jk').value = 'Laki-laki';
+      document.getElementById('id-tanggal').value = new Date().toISOString().split('T')[0];
+      ['alkohol', 'ganja', 'obat', 'nikotin'].forEach((id) => {
+        document.getElementById(`crafft_a_${id}`).value = 0;
+      });
+      document.querySelectorAll('input[type="radio"][value="0"]').forEach((el) => { el.checked = true; });
+      updateLiveScores();
+      goToStep(0);
+      showToast('Formulir telah direset ke kondisi awal.', 'teal');
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATION HELPER
+    // =========================================================================
+    function showToast(message, type = 'teal') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        teal: 'bg-teal-800 text-white border-teal-700',
+        emerald: 'bg-emerald-700 text-white border-emerald-600',
+        amber: 'bg-amber-600 text-white border-amber-500'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium ${colors[type] || colors.teal} transition-all duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
